@@ -1,0 +1,939 @@
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+
+/* ── Palette lifted off the supplied artwork.
+   Every plate is warm food knocked out onto transparency, lit from above, with
+   crumbs and herb flecks floating around it. So the page ground stays near-black:
+   the artwork needs no frame, and the kraft-cream sections are the paper and the
+   bucket tub from the illustrations themselves. ─────────────────────────────── */
+:root {
+  --ink:      #070503;
+  --ink-2:    #100A07;
+  --ink-3:    #17100A;
+  --sauce:    #F49B12;
+  --cheddar:  #E9BC4E;
+  --ketchup:  #B93527;
+  --pickle:   #79A63C;
+  --caramel:  #C0762C;
+  --choco:    #2E1B12;
+  --rust:     #6D2113;
+  --cream:    #EFE1C9;
+  --paper:    #D8BF98;
+  --bun-hi:   #DCAB74;
+  --bun-mid:  #C08A4E;
+  --bun-lo:   #8F5F2C;
+  --bone:     #EFE5D8;
+  --bone-dim: #B9A996;
+  --cream-dim:#6B4B31;
+
+  /* One accent (the burger's own sauce orange), split into the roles it has to play:
+     a fill, the text that sits on that fill, text on the dark ground, and text on the
+     kraft ground. A single hue cannot serve all four at 4.5:1. */
+  --accent: #F49B12;           --accent-ink: #2E1B12;
+  --accent-hover: #E9BC4E;     --accent-hover-ink: #2E1B12;
+  --accent-text: #F49B12;      --accent-deep: #8A3A0E;
+
+  --t-hero:  clamp(3.5rem, 10.5vw, 10.5rem);
+  --t-h2:    clamp(2.35rem, 6vw, 5.25rem);
+  --t-h3:    clamp(1.5rem, 2.3vw, 2.1rem);
+  --t-lede:  clamp(1.15rem, 1.55vw, 1.45rem);
+  --t-body:  1.0625rem;
+  --t-mono:  clamp(1.2rem, 1.9vw, 1.75rem);
+  --t-eyebrow: 0.8125rem;
+
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 16px; --sp-4: 24px;
+  --sp-5: 32px; --sp-6: 48px; --sp-7: 64px; --sp-8: 96px; --sp-9: 128px;
+  --pad-sec: clamp(var(--sp-7), 9vw, var(--sp-9));
+  --gutter: clamp(var(--sp-4), 4vw, 56px);
+  --r: 6px;
+
+  --bar-h: 72px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --d-in: 260ms;
+  --d-out: 170ms;
+
+  --hairline: color-mix(in oklab, var(--bone) 14%, transparent);
+  --hairline-strong: color-mix(in oklab, var(--bone) 24%, transparent);
+
+  --display: "Archivo Black", "Archivo", "Helvetica Neue", system-ui, sans-serif;
+  --body: "Karla", "Segoe UI", system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--ink); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--body);
+  font-size: var(--t-body);
+  line-height: 1.65;
+  color: var(--bone);
+  background: var(--ink);
+  /* clip, not hidden: overflow-x:hidden turns body into its own scroll container in WebKit, and a
+     sticky child of it stops sticking — the bar scrolled away on iPad after a nav tap. clip clips
+     the same overflow without creating a scrollport. */
+  overflow-x: clip;
+}
+
+img { max-width: 100%; height: auto; display: block; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+.sr, .skip { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.skip:focus { position: fixed; inset: var(--sp-3) auto auto var(--sp-3); width: auto; height: auto; clip-path: none;
+  background: var(--accent); color: var(--accent-ink); padding: var(--sp-2) var(--sp-3); z-index: 30; }
+
+h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-spacing: -.02em; }
+p { margin: 0; }
+
+.eyebrow {
+  font-family: var(--mono); font-size: var(--t-eyebrow); text-transform: uppercase;
+  letter-spacing: .2em; color: var(--accent-text); margin: 0 0 var(--sp-3);
+}
+.eyebrow-dark { color: var(--accent-deep); }
+.dot { color: var(--ketchup); }
+
+.sec-lede { max-width: 62ch; font-size: var(--t-lede); line-height: 1.55; color: var(--bone-dim); }
+.sec-lede-dark { color: var(--cream-dim); }
+.hint { font-family: var(--mono); font-size: 0.8125rem; color: var(--cream-dim); }
+.hint-dark { color: var(--bone-dim); }
+
+/* ── top bar ─────────────────────────────────────────────────────────── */
+.bar {
+  position: sticky; top: 0; z-index: 20; height: var(--bar-h);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-4);
+  padding-inline: var(--gutter);
+  /* solid on purpose: the bar sticks over the kraft sections too, and a translucent fill
+     there turns the bar cream and the links unreadable */
+  background: var(--ink);
+  border-bottom: 1px solid color-mix(in oklab, var(--bone) 12%, transparent);
+}
+.bar-logo img { height: 44px; width: auto; }
+.bar-nav { display: flex; gap: var(--sp-4); justify-content: center; }
+.bar-nav a {
+  font-family: var(--mono); font-size: 0.875rem; text-transform: uppercase; letter-spacing: .12em;
+  text-decoration: none; color: var(--bone-dim); padding: var(--sp-2) 0;
+  border-bottom: 2px solid transparent; transition: color var(--d-out) var(--ease), border-color var(--d-out) var(--ease);
+}
+.bar-nav a:hover, .bar-nav a.is-current { color: var(--bone); border-bottom-color: var(--accent); }
+.bar-actions { display: flex; align-items: center; gap: var(--sp-2); }
+
+.bag, .burger {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  min-width: 44px; min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  background: transparent; border: 1px solid var(--hairline-strong);
+  border-radius: var(--r); cursor: pointer; color: var(--bone);
+  --od-icon-size: 20px;
+  transition: background var(--d-out) var(--ease), border-color var(--d-out) var(--ease), transform var(--d-out) var(--ease);
+}
+.bag:hover, .burger:hover { background: var(--ink-3); border-color: var(--accent); }
+.bag-count { font-family: var(--mono); font-size: 0.9375rem; color: var(--accent-text); min-width: 1ch; }
+.bag.is-bumped { animation: bump 320ms var(--ease); }
+@keyframes bump { 40% { transform: translateY(-4px) scale(1.06); } }
+.burger { display: none; }
+
+/* ── buttons ─────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 48px; padding: var(--sp-2) var(--sp-5); border: 1px solid transparent; border-radius: var(--r);
+  font-family: var(--mono); font-size: 0.9375rem; text-transform: uppercase; letter-spacing: .1em;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  /* every .btn carries its own foreground + background: a bare button would otherwise
+     land the page's near-white text on the browser's own light fill */
+  background: var(--accent); color: var(--accent-ink);
+  transition: transform var(--d-out) var(--ease), background var(--d-out) var(--ease), color var(--d-out) var(--ease), border-color var(--d-out) var(--ease);
+}
+.btn:hover { background: var(--accent-hover); color: var(--accent-hover-ink); transform: translateY(-2px); }
+.btn:active { background: var(--accent-deep); color: var(--bone); transform: translateY(0); }
+/* variants restate BOTH axes on hover/active — a base :hover rule outranks a variant's
+   resting colour, so any axis left unstated inherits the wrong pair */
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); color: var(--accent-hover-ink); transform: translateY(-2px); }
+.btn-primary:active { background: var(--accent-deep); color: var(--bone); transform: translateY(0); }
+.btn-ghost { background: transparent; color: var(--bone); border-color: color-mix(in oklab, var(--bone) 28%, transparent); }
+.btn-ghost:hover { background: transparent; border-color: var(--accent); color: var(--accent-text); transform: translateY(-2px); }
+.btn-ghost:active { background: var(--ink-3); border-color: var(--accent); color: var(--bone); transform: translateY(0); }
+.btn-dark { background: var(--choco); color: var(--cream); }
+.btn-dark:hover { background: var(--rust); color: var(--cream); transform: translateY(-2px); }
+.btn-dark:active { background: var(--choco); color: var(--cream); transform: translateY(0); }
+.btn-mini { min-height: 44px; padding: var(--sp-2) var(--sp-4); font-size: 0.875rem; }
+/* disabled is the only state allowed to drop contrast; it still needs a fill of its own
+   because a ghost button would otherwise look clickable */
+.btn:disabled { cursor: not-allowed; transform: none; background: var(--ink-3); color: var(--bone-dim); border-color: var(--hairline); }
+/* the build button's confirmation: keeps both axes dark-on-warm, only the label changes */
+.btn.is-done, .btn.is-done:disabled { background: var(--accent-deep); color: var(--bone); border-color: transparent; transform: none; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  background: transparent; border: 1px solid var(--hairline-strong);
+  border-radius: var(--r); cursor: pointer; color: var(--bone); --od-icon-size: 20px;
+  transition: background var(--d-out) var(--ease), border-color var(--d-out) var(--ease), color var(--d-out) var(--ease);
+}
+.icon-btn:hover { background: var(--ink-3); border-color: var(--accent); color: var(--accent-text); }
+
+/* ── hero ────────────────────────────────────────────────────────────── */
+.hero {
+  position: relative; display: grid; gap: var(--sp-5);
+  grid-template-columns: 1fr; align-items: center;
+  min-height: calc(100svh - var(--bar-h)); padding: var(--sp-6) var(--gutter) 0;
+  scroll-margin-top: var(--bar-h);
+  overflow: clip;   /* the light layers are oversized on purpose; they must not reach the page edges */
+}
+/* the lamp-and-counter plate the hero stands in. Only the room: the tower itself is still
+   assets/burger.webp. The scrim is what keeps the copy at AA where the plate brightens. */
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  /* the lamp has to hang directly over the tower. cover renders the plate wider than the
+     hero, so the plate is pushed left until the shade lands on the skewer axis; the exact
+     push depends on how much of the plate gets cropped, which changes with the hero's width */
+  background: url("assets/hero-bg.webp") 91% center / cover no-repeat;
+}
+/* 1023.98 / 1199.98 / 1399.98 rather than whole numbers: a window 1023 CSS px wide resolves to
+   a media width of ~1023.4 (innerWidth includes the scrollbar), which would land between two
+   integer breakpoints and fall through every band at once. */
+@media (min-width: 1024px) and (max-width: 1199.98px) { .hero-bg { background-position: 89% center; } }
+@media (min-width: 1200px) and (max-width: 1399.98px) { .hero-bg { background-position: 90% center; } }
+.hero-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--ink) 92%, transparent) 0%,
+      color-mix(in oklab, var(--ink) 74%, transparent) 38%, transparent 70%),
+    linear-gradient(0deg, color-mix(in oklab, var(--ink) 72%, transparent) 0%, transparent 30%);
+}
+/* warm light behind the tower: two pools drifting against each other like a slow
+   wave, a band of light sweeping across, and the whole stack occasionally stuttering
+   the way a loose bulb does. Transform and opacity only, frozen at reduced motion. */
+.hero-glow {
+  position: absolute; inset: -12% -6% 0; pointer-events: none;
+  /* the pools and the slow wave drift into the copy column — measured bone text at 1.1:1 over the
+     headline on a 1023-wide landscape tablet at a bright phase, and the glow is animated, so that
+     is not a rare frame. It belongs behind the tower: masked out of the copy column, where the
+     plate and scrim alone hold 15-16:1. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 46%, #000 70%);
+  mask-image: linear-gradient(90deg, transparent 46%, #000 70%);
+  animation: bulb 11s var(--ease) infinite;
+}
+.hero-glow::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(58% 48% at 72% 62%, color-mix(in oklab, var(--caramel) 36%, transparent), transparent 72%);
+  animation: wave 26s ease-in-out infinite alternate;
+}
+.hero-glow::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(28% 24% at 76% 44%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 68%),
+    radial-gradient(40% 30% at 14% 8%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 70%);
+  animation: wave 19s ease-in-out infinite alternate-reverse;
+}
+.hero-wave {
+  position: absolute; inset: -20% -30%;
+  background: linear-gradient(104deg,
+    transparent 22%,
+    color-mix(in oklab, var(--cheddar) 16%, transparent) 44%,
+    color-mix(in oklab, var(--accent) 22%, transparent) 52%,
+    transparent 74%);
+  animation: sweep 34s ease-in-out infinite alternate;
+}
+@keyframes wave {
+  0%   { transform: translate3d(-5%, 2%, 0) scale(1); }
+  50%  { transform: translate3d(3%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(8%, 3%, 0) scale(1.02); }
+}
+@keyframes sweep {
+  0%   { transform: translate3d(-18%, 0, 0) rotate(1.5deg); opacity: .45; }
+  50%  { transform: translate3d(6%, -4%, 0) rotate(-1deg); opacity: .8; }
+  100% { transform: translate3d(20%, 2%, 0) rotate(1deg); opacity: .5; }
+}
+/* irregular dips so the flicker never lands on a beat */
+@keyframes bulb {
+  0%, 100% { opacity: 1; }
+  4%  { opacity: .78; }  7%  { opacity: 1; }
+  34% { opacity: .9;  } 36%  { opacity: .62; } 38% { opacity: 1; }
+  61% { opacity: .84; } 62.5%{ opacity: 1; }
+  73% { opacity: .55; } 74%  { opacity: .95; } 75.5% { opacity: .7; } 77% { opacity: 1; }
+  91% { opacity: .88; } 93%  { opacity: 1; }
+}
+.hero-specks { position: absolute; inset: 0; pointer-events: none; }
+.hero-specks i {
+  position: absolute; left: var(--x); top: var(--y); width: 7px; height: 7px; border-radius: 50%;
+  background: color-mix(in oklab, var(--cheddar) 70%, transparent);
+  animation: drift 9s var(--ease) infinite alternate; animation-delay: var(--d);
+}
+.hero-specks i:nth-child(3n) { background: color-mix(in oklab, var(--pickle) 60%, transparent); width: 5px; height: 5px; }
+.hero-specks i:nth-child(4n) { background: color-mix(in oklab, var(--ketchup) 70%, transparent); }
+@keyframes drift { to { transform: translate3d(10px, -18px, 0); opacity: .35; } }
+
+.hero-copy { position: relative; max-width: 48ch; }
+.hero h1 { font-size: var(--t-hero); line-height: .86; text-transform: uppercase; }
+.hero h1 span { display: block; }
+.hero h1 .l2 { color: var(--accent-text); margin-left: .12em; }
+.hero h1 .l3 { color: var(--bone); }
+.hero h1 em { color: var(--ketchup); font-style: normal; }
+.lede { margin-top: var(--sp-4); max-width: 40ch; font-size: var(--t-lede); line-height: 1.55; color: var(--bone-dim); }
+.hero-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
+
+/* the tower read as a cross-section: bar widths follow how thick each layer is
+   in the artwork, revealed top down as the hero settles */
+.cutaway { list-style: none; margin: var(--sp-5) 0 0; padding: 0; display: grid; gap: var(--sp-1); max-width: 40ch; }
+.cutaway li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11ch, 15ch); align-items: center; gap: var(--sp-3); }
+.cut-bar {
+  display: block; height: 13px; width: var(--w, 90%); border-radius: 3px; background: var(--c, var(--cheddar));
+  transform-origin: left center;
+  transition: transform var(--d-in) var(--ease); transition-delay: calc(var(--i, 0) * 45ms);
+}
+html.js .cut-bar { transform: scaleX(.04); }
+html.js .in .cut-bar { transform: scaleX(1); }
+.cut-name { font-family: var(--mono); font-size: 0.75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--bone-dim); white-space: nowrap; }
+
+.hero-art { position: relative; margin: 0; display: grid; justify-items: center; align-content: end; gap: var(--sp-2); min-height: 46svh; }
+.hero-art img { max-height: 72svh; width: auto; max-width: 100%; }
+.art-tag {
+  justify-self: start;
+  font-family: var(--mono); font-size: 0.8125rem; letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim);
+}
+.art-tag-dark { color: var(--cream-dim); }
+.art-num { color: var(--accent-text); margin-right: var(--sp-2); }
+.art-tag-dark .art-num { color: var(--accent-deep); }
+
+.zoom {
+  position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 2;
+  width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
+  background: color-mix(in oklab, var(--ink-2) 78%, transparent);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r); color: var(--bone);
+  --od-icon-size: 20px;
+  transition: background var(--d-out) var(--ease), border-color var(--d-out) var(--ease), color var(--d-out) var(--ease), transform var(--d-out) var(--ease);
+}
+.zoom:hover { border-color: var(--accent); color: var(--accent-text); transform: translateY(-2px); }
+
+/* ── ticker ──────────────────────────────────────────────────────────── */
+.ticker { overflow: hidden; background: var(--accent); color: var(--accent-ink); border-block: 1px solid color-mix(in oklab, var(--choco) 45%, transparent); }
+/* uniform trailing spacer per item + symmetric padding keeps the -50% loop seamless */
+.ticker-track { display: flex; width: max-content; padding: var(--sp-3) var(--sp-5); animation: slide 34s linear infinite; }
+@media (hover: hover) {
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+}
+.ticker span { font-family: var(--mono); font-size: 0.9375rem; text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; }
+.ticker span::after { content: "·"; margin-left: var(--sp-5); color: color-mix(in oklab, var(--accent-ink) 65%, transparent); }
+@keyframes slide { to { transform: translateX(-50%); } }
+
+/* ── sections ────────────────────────────────────────────────────────── */
+/* the anchor box is aligned by its scroll-margin, so the section top lands scroll-margin-top
+   pixels below the viewport top and its own padding sits under the bar: 75px of empty kraft on
+   tablet. Subtracting the padding lands the first line ~24px below the bar instead. */
+section { padding: var(--pad-sec) var(--gutter); scroll-margin-top: calc(var(--bar-h) + var(--sp-3) - var(--pad-sec)); }
+.sec-head { max-width: 72ch; }
+.sec-head h2, .spread-head h2, .house-head h2 { font-size: var(--t-h2); line-height: .9; text-transform: uppercase; margin-bottom: var(--sp-4); }
+
+/* ── board tools ─────────────────────────────────────────────────────── */
+.board-tools {
+  display: grid; gap: var(--sp-4); grid-template-columns: 1fr; align-items: end;
+  margin: var(--sp-5) 0 var(--sp-4); padding: var(--sp-4);
+  background: var(--ink-2); border: 1px solid var(--hairline); border-radius: var(--r);
+}
+.search { display: grid; gap: var(--sp-2); }
+.search label {
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-text);
+}
+.search input {
+  min-height: 48px; width: 100%; padding: var(--sp-2) var(--sp-3); font: inherit; color: var(--bone);
+  background: var(--ink); border: 1px solid var(--hairline-strong); border-radius: var(--r);
+}
+.search input::placeholder { color: color-mix(in oklab, var(--bone-dim) 75%, transparent); }
+/* the sauce choice lives inside the plate dialog, not on the page */
+.plate-sauce { display: grid; gap: var(--sp-1); padding: var(--sp-3) 0 0; border-top: 1px solid var(--hairline); }
+.plate-sauce legend {
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--accent-text); padding: 0 0 var(--sp-2);
+}
+.opt-price { margin-left: var(--sp-3); font-family: var(--mono); font-size: 0.8125rem; color: var(--accent-text); }
+
+/* ── menu board ──────────────────────────────────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-6); }
+.chip {
+  min-height: 44px; padding: var(--sp-2) var(--sp-4); border-radius: var(--r); cursor: pointer;
+  background: transparent; border: 1px solid var(--hairline-strong);
+  color: var(--bone-dim); font-family: var(--mono); font-size: 0.875rem; text-transform: uppercase; letter-spacing: .1em;
+  transition: background var(--d-out) var(--ease), color var(--d-out) var(--ease), border-color var(--d-out) var(--ease), transform var(--d-out) var(--ease);
+}
+.chip:hover { color: var(--bone); border-color: var(--accent); transform: translateY(-2px); }
+.chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.menu-body { display: grid; gap: var(--sp-6); grid-template-columns: 1fr; align-items: start; }
+
+.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+.line {
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-4) 0; border-bottom: 1px solid var(--hairline);
+  transition: background var(--d-out) var(--ease), transform var(--d-out) var(--ease);
+}
+.line:hover { background: color-mix(in oklab, var(--accent) 8%, transparent); transform: translateX(6px); }
+.line-num { font-family: var(--mono); font-size: 0.8125rem; color: var(--accent-text); letter-spacing: .1em; }
+.line-open { display: grid; gap: var(--sp-1); text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.line-open > * { display: block; }
+.line-name { font-family: var(--display); font-size: clamp(1.35rem, 2.4vw, 1.9rem); line-height: 1.05; text-transform: uppercase; color: var(--bone); }
+.line-open:hover .line-name { color: var(--accent-text); }
+.line-desc { color: var(--bone-dim); max-width: 46ch; }
+.line-price { font-family: var(--mono); font-size: 1.0625rem; color: var(--accent-text); }
+.line-thumb { display: none; width: 88px; height: auto; aspect-ratio: 1 / 1; border-radius: var(--r); --od-ratio: 1 / 1; background: var(--ink-2); }
+
+.menu-empty { color: var(--bone-dim); font-family: var(--mono); font-size: 0.9375rem; padding: var(--sp-4) 0; }
+
+.stage {
+  position: sticky; top: calc(var(--bar-h) + var(--sp-4));
+  display: grid; gap: var(--sp-4); background: var(--ink-2);
+  border: 1px solid var(--hairline); border-radius: var(--r); padding: var(--sp-4);
+}
+.stage-frame {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: clamp(260px, 46svh, 520px); background: var(--ink); border-radius: var(--r); overflow: hidden;
+}
+.stage-frame img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.stage-meta { display: grid; gap: var(--sp-3); justify-items: start; }
+.stage-name { font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; color: var(--bone); }
+.stage-desc { color: var(--bone-dim); max-width: 40ch; }
+.stage-price { font-family: var(--mono); font-size: var(--t-mono); color: var(--accent-text); }
+.is-fade { animation: fadeIn var(--d-in) var(--ease); }
+@keyframes fadeIn { from { opacity: 0; transform: scale(.985); } }
+
+.price-tag { font-family: var(--mono); font-size: var(--t-mono); color: var(--accent-text); }
+.price-was { font-size: .7em; color: var(--bone-dim); text-decoration: line-through; margin-left: var(--sp-2); }
+.row-swap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+
+.tags, .allergens { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.tag, .allergen {
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: .12em; text-transform: uppercase;
+  padding: var(--sp-1) var(--sp-2); border-radius: 4px; color: var(--bone-dim);
+  border: 1px solid var(--hairline-strong);
+}
+.allergen { color: var(--accent-text); border-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+
+/* ── kraft sections ──────────────────────────────────────────────────── */
+.kraft, .house {
+  padding: var(--pad-sec) var(--gutter);
+  color: var(--choco);
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--paper) 40%, transparent), transparent 68%),
+    repeating-linear-gradient(92deg, color-mix(in oklab, var(--cream) 100%, transparent) 0 24px, color-mix(in oklab, var(--paper) 55%, transparent) 24px 25px),
+    var(--cream);
+}
+.kraft-inner, .house-wall { display: grid; gap: var(--sp-6); grid-template-columns: 1fr; align-items: center; }
+.kraft h2, .house h2 { color: var(--choco); }
+.kraft-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); }
+.kraft .price-tag { color: var(--accent-deep); }
+.kraft-note { margin-top: var(--sp-3); font-family: var(--mono); font-size: 0.8125rem; letter-spacing: .02em; color: var(--cream-dim); }
+
+/* the knocked-out artwork needs no panel: the shadow follows the food silhouette
+   instead of drawing a rectangle on the paper */
+.poster { position: relative; margin: 0; display: grid; justify-items: center; gap: var(--sp-2); }
+.poster-tilt { transform: rotate(-1.4deg); }
+.poster img {
+  margin-inline: auto; max-height: clamp(300px, 48svh, 560px); width: auto;
+  filter: drop-shadow(0 22px 26px color-mix(in oklab, var(--choco) 34%, transparent));
+}
+/* sits below the enlarge control so the two never overlap on the same corner */
+.badge {
+  position: absolute; top: calc(var(--sp-3) + 44px + var(--sp-2)); right: var(--sp-3);
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-size: 1.1rem;
+}
+
+/* ── sharing spread ──────────────────────────────────────────────────── */
+.spread { padding: var(--pad-sec) var(--gutter); background: var(--ink-2); }
+.spread-body { display: grid; gap: var(--sp-6); grid-template-columns: 1fr; align-items: start; margin-top: var(--sp-6); }
+.spread figure { margin: 0; position: relative; display: grid; justify-items: center; gap: var(--sp-2); }
+.spread figure img { margin-inline: auto; max-height: 62svh; width: auto; }
+.spread-copy { display: grid; gap: var(--sp-4); align-content: center; }
+.marks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.marks li {
+  font-family: var(--mono); font-size: 0.875rem; text-transform: uppercase; letter-spacing: .1em; color: var(--bone-dim);
+  padding-left: var(--sp-4); position: relative;
+}
+.marks li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; background: var(--pickle); border-radius: 2px; }
+
+/* ── tower builder ───────────────────────────────────────────────────── */
+.build { background: var(--ink); }
+.build-body { display: grid; gap: var(--sp-6); grid-template-columns: 1fr; align-items: start; margin-top: var(--sp-6); }
+.build-controls { display: grid; gap: 0; }
+.ctl { display: grid; gap: var(--sp-2); padding: var(--sp-4) 0; border-bottom: 1px solid var(--hairline); }
+.ctl legend, .ctl-name {
+  font-family: var(--display); font-size: 1.05rem; text-transform: uppercase; letter-spacing: .02em; color: var(--bone);
+  padding: 0;
+}
+.ctl-sub { font-family: var(--mono); font-size: 0.75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--bone-dim); }
+.opt { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; cursor: pointer; color: var(--bone); }
+.opt input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); cursor: pointer; }
+.stepper { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.step {
+  width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
+  background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--r);
+  color: var(--bone); font-family: var(--display); font-size: 1.15rem; line-height: 1;
+  transition: border-color var(--d-out) var(--ease), color var(--d-out) var(--ease), background var(--d-out) var(--ease);
+}
+.step:hover { border-color: var(--accent); color: var(--accent-text); background: var(--ink-2); }
+.step:disabled { cursor: not-allowed; color: var(--bone-dim); border-color: var(--hairline); opacity: .45; }
+.step-count {
+  font-family: var(--display); font-size: 1.5rem; min-width: 3ch; text-align: center; color: var(--bone);
+}
+.build-limit { font-family: var(--mono); font-size: 0.8125rem; letter-spacing: .04em; color: var(--accent-text); padding: var(--sp-2) 0; }
+.build-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); padding-top: var(--sp-5); }
+.build-preview {
+  display: grid; gap: var(--sp-4); padding: var(--sp-5);
+  background: var(--ink-2); border: 1px solid var(--hairline); border-radius: var(--r);
+}
+/* the preview is a composed burger now, not a chart: each layer is a cropped transparent sprite
+   sized against the burger width, and the LAYER_ART config in app.js sets cover, shift and tilt */
+.build-stage { position: relative; display: grid; place-items: end center; min-height: 300px; --stack-max: 620px; }
+.burger-stack { position: relative; width: var(--stack-w, 320px); height: var(--stack-h, 420px); }
+.burger-stack::after {
+  content: ""; position: absolute; left: 50%; bottom: -4px; width: 82%; height: 30px;
+  transform: translateX(-50%); filter: blur(4px);
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, var(--ink) 78%, transparent) 40%, transparent 74%);
+}
+.burger-layer {
+  position: absolute; left: calc(50% + var(--dx, 0px)); bottom: var(--y, 0px); width: var(--w, 220px);
+  transform: translateX(-50%) translateY(var(--lift, 0px)) rotate(var(--rot, 0deg)); transform-origin: 50% 45%;
+  transition: transform var(--d-out) var(--ease), bottom var(--d-in) var(--ease);
+}
+.burger-layer img {
+  display: block; width: 100%; height: auto;
+  filter: var(--tint, none) drop-shadow(0 5px 7px color-mix(in oklab, var(--ink) 58%, transparent));
+}
+.burger-layer.is-hot { --lift: -8px; }
+.burger-layer.is-hot img { filter: var(--tint, none) saturate(1.16) drop-shadow(0 6px 14px color-mix(in oklab, var(--accent) 72%, transparent)); }
+.burger-layer.is-new img { animation: drop-in 420ms var(--ease) both; }
+@keyframes drop-in {
+  0% { transform: translateY(-46px) scale(1.05, .9); opacity: 0; }
+  55% { transform: translateY(4px) scale(.95, 1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* names live beside the burger: one row per ingredient group, its price, and a remove control */
+.build-layers { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+.build-layers li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid var(--hairline);
+  transition: background var(--d-out) var(--ease);
+}
+.build-layers li:hover, .build-layers li:focus-within, .build-layers li.is-hot-row { background: color-mix(in oklab, var(--bone) 8%, transparent); }
+.layer-name { font-family: var(--display); font-size: 1rem; color: var(--bone); }
+.layer-count { font-family: var(--mono); font-size: 0.75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--bone-dim); margin-left: var(--sp-2); }
+.layer-price { font-family: var(--mono); font-size: 0.875rem; color: var(--bone); white-space: nowrap; }
+.layer-price.is-included { color: var(--bone-dim); }
+.layer-remove {
+  width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; color: var(--bone);
+  background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--r); --od-icon-size: 18px;
+  transition: border-color var(--d-out) var(--ease), color var(--d-out) var(--ease), background var(--d-out) var(--ease);
+}
+.layer-remove:hover { border-color: var(--accent); color: var(--accent-text); background: var(--ink-3); }
+.layer-remove:active { background: var(--rust); border-color: var(--rust); color: var(--cream); }
+.layer-remove:disabled { cursor: not-allowed; opacity: .45; color: var(--bone-dim); border-color: var(--hairline); }
+.layer-remove:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.build-summary { font-family: var(--mono); font-size: 0.9375rem; text-transform: uppercase; letter-spacing: .08em; color: var(--bone); }
+.build-breakdown { font-size: 0.8125rem; }
+
+/* ── combos ──────────────────────────────────────────────────────────── */
+.combo-grid { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); margin-top: var(--sp-6); }
+.combo {
+  display: grid; gap: var(--sp-4); background: var(--ink-2);
+  border: 1px solid var(--hairline); border-radius: var(--r); padding: var(--sp-4);
+  transition: border-color var(--d-out) var(--ease), transform var(--d-out) var(--ease);
+}
+@media (hover: hover) {
+  .combo:hover { border-color: var(--accent); transform: translateY(-4px); }
+}
+.combo h3 { font-size: var(--t-h3); text-transform: uppercase; color: var(--bone); }
+.combo p { color: var(--bone-dim); max-width: 40ch; }
+.combo-kicker { font-family: var(--mono); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: .14em; color: var(--accent-text); }
+.combo-art { margin: 0; background: var(--ink); border-radius: var(--r); display: flex; justify-content: center; overflow: hidden; }
+.combo-art img { max-height: 42svh; width: auto; }
+.combo-copy { display: grid; gap: var(--sp-3); align-content: center; }
+
+/* ── bunzo house ─────────────────────────────────────────────────────── */
+.house-head { max-width: 64ch; margin-bottom: var(--sp-6); }
+.house-wall { margin-top: var(--sp-6); }
+.poster-b { transform: rotate(1.2deg); }
+.counter {
+  margin-top: var(--sp-7); display: grid; gap: var(--sp-5); grid-template-columns: 1fr;
+  background: color-mix(in oklab, var(--cream) 70%, var(--paper));
+  border: 1px solid color-mix(in oklab, var(--choco) 18%, transparent); border-radius: var(--r); padding: var(--sp-5);
+}
+.counter-form { display: grid; gap: var(--sp-2); }
+.counter-form label { font-family: var(--display); font-size: 1.25rem; text-transform: uppercase; color: var(--choco); }
+.counter-form .row { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-3); }
+.counter input {
+  flex: 1 1 220px; min-height: 48px; padding: var(--sp-2) var(--sp-3); font: inherit; color: var(--choco);
+  background: var(--cream); border: 1px solid color-mix(in oklab, var(--choco) 28%, transparent); border-radius: var(--r);
+}
+.counter input::placeholder { color: var(--cream-dim); }
+.counter input:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.counter .menu-empty { color: var(--cream-dim); }
+.counter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.counter-list li {
+  display: grid; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4);
+  background: var(--cream); border-radius: var(--r);
+  border: 1px solid color-mix(in oklab, var(--choco) 20%, transparent);
+}
+.counter-name { font-family: var(--display); text-transform: uppercase; font-size: 1.15rem; color: var(--accent-deep); }
+.counter-meta { font-family: var(--mono); font-size: 0.875rem; color: var(--cream-dim); }
+
+/* ── final ───────────────────────────────────────────────────────────── */
+.final { position: relative; background: var(--ink); display: grid; gap: var(--sp-6); grid-template-columns: 1fr; align-items: center; overflow: hidden; }
+.final-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(50% 60% at 80% 70%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 70%);
+}
+.final-copy { position: relative; max-width: 40ch; }
+.final h2 { font-size: var(--t-h2); line-height: .9; text-transform: uppercase; margin-bottom: var(--sp-4); }
+.final h2 .flip { color: var(--accent-text); }
+.final-logo { position: relative; max-height: clamp(200px, 34svh, 420px); width: auto; margin-inline: auto; }
+
+/* ── footer ──────────────────────────────────────────────────────────── */
+.foot { background: var(--ink-3); padding: var(--sp-7) var(--gutter) var(--sp-5); border-top: 1px solid color-mix(in oklab, var(--bone) 12%, transparent); }
+.foot-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-4); }
+.foot-brand { font-family: var(--display); font-size: clamp(2rem, 5vw, 3.4rem); text-transform: uppercase; color: var(--accent-text); letter-spacing: -.01em; }
+.foot-nav { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+.foot-nav a {
+  font-family: var(--mono); font-size: 0.875rem; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--bone-dim); text-decoration: none; padding: var(--sp-2) 0; border-bottom: 1px solid transparent;
+}
+.foot-nav a:hover { color: var(--accent-text); border-bottom-color: var(--accent); }
+.foot-note { margin-top: var(--sp-5); max-width: 68ch; color: var(--bone-dim); font-size: 0.9375rem; }
+.foot-legal { margin-top: var(--sp-4); font-family: var(--mono); font-size: 0.8125rem; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in oklab, var(--bone-dim) 70%, transparent); }
+
+/* ── plate dialog ────────────────────────────────────────────────────── */
+.item { width: min(680px, 100% - 2 * var(--gutter)); margin: auto; padding: 0; background: var(--ink-2); color: var(--bone);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r); }
+.item::backdrop { background: color-mix(in oklab, var(--ink) 78%, transparent); backdrop-filter: blur(6px); }
+.item-form { display: grid; gap: var(--sp-4); }
+.item-frame { background: var(--ink); display: flex; justify-content: center; overflow: hidden; border-radius: var(--r); }
+.item-frame img { max-height: 52svh; width: auto; }
+.item-body { display: grid; gap: var(--sp-3); padding: 0 var(--sp-5) var(--sp-5); }
+.item-body h2 { font-size: 1.8rem; text-transform: uppercase; }
+.item-body .sec-lede { font-size: 1.0625rem; }
+.item-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.item-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5) 0; }
+.item-head .eyebrow { margin: 0; }
+
+/* ── artwork gallery ─────────────────────────────────────────────────── */
+.gallery { width: min(1100px, 100% - 2 * var(--gutter)); margin: auto; padding: 0; background: var(--ink-2); color: var(--bone);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r); }
+.gallery::backdrop { background: color-mix(in oklab, var(--ink) 84%, transparent); backdrop-filter: blur(8px); }
+.gallery-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-4) 0; }
+.gallery-head .eyebrow { margin: 0; }
+.gallery-stage {
+  display: flex; align-items: center; justify-content: center; padding: var(--sp-4);
+  background: var(--ink); min-height: 28svh; max-height: 64svh; overflow: hidden;
+}
+.gallery-stage img { max-height: 56svh; max-width: 100%; width: auto; height: auto; object-fit: contain; }
+.gallery-foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-4); }
+.gallery-caption { font-family: var(--display); font-size: 1.15rem; text-transform: uppercase; text-align: center; color: var(--bone); }
+
+/* ── combo bag ───────────────────────────────────────────────────────── */
+.sheet {
+  width: min(560px, 100% - 2 * var(--sp-3)); margin: auto; padding: 0;
+  background: var(--ink-2); color: var(--bone);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r);
+}
+.sheet::backdrop { background: color-mix(in oklab, var(--ink) 78%, transparent); backdrop-filter: blur(6px); }
+.sheet-form { display: grid; gap: var(--sp-4); padding: var(--sp-5); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.sheet-head h2 { font-size: 1.6rem; text-transform: uppercase; }
+.cart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.cart-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3); background: var(--ink); border-radius: var(--r);
+  border: 1px solid var(--hairline);
+}
+.cart-thumb { width: 44px; height: auto; aspect-ratio: 1 / 1; border-radius: 4px; object-fit: cover; background: var(--ink-2); flex: none; }
+.cart-chip { width: 44px; height: auto; aspect-ratio: 1 / 1; border-radius: 4px; background: var(--c, var(--accent)); border: 1px solid color-mix(in oklab, var(--choco) 35%, transparent); flex: none; }
+.cart-name { font-family: var(--mono); font-size: 0.9375rem; color: var(--bone); overflow-wrap: anywhere; }
+.qty { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.qty-btn {
+  width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer;
+  background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--r);
+  color: var(--bone); font-family: var(--display); font-size: 1rem; line-height: 1;
+  transition: border-color var(--d-out) var(--ease), color var(--d-out) var(--ease), background var(--d-out) var(--ease);
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent-text); background: var(--ink-3); }
+.cart-qty { font-family: var(--mono); font-size: 0.875rem; color: var(--accent-text); }
+.cart-price { font-family: var(--mono); font-size: 0.9375rem; color: var(--bone-dim); }
+.cart-remove {
+  width: 36px; height: 36px; display: grid; place-items: center; background: transparent; color: var(--bone-dim);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r); cursor: pointer;
+  --od-icon-size: 16px; transition: color var(--d-out) var(--ease), border-color var(--d-out) var(--ease);
+}
+.cart-remove:hover { color: var(--accent-text); border-color: var(--accent); }
+.sheet-foot { display: grid; gap: var(--sp-3); border-top: 1px solid var(--hairline); padding-top: var(--sp-4); }
+.cart-save { font-family: var(--mono); font-size: 0.875rem; color: var(--bone-dim); }
+.cart-save strong { color: var(--accent-text); }
+.cart-total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); font-family: var(--mono); font-size: 1.125rem; text-transform: uppercase; letter-spacing: .1em; color: var(--bone-dim); }
+.cart-total strong { font-family: var(--display); font-size: var(--t-mono); color: var(--accent-text); letter-spacing: 0; }
+.sheet-foot .btn { justify-self: start; }
+.sheet-done { display: grid; gap: var(--sp-3); background: var(--ink); border-radius: var(--r); padding: var(--sp-4); }
+.done-line { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; color: var(--accent-text); }
+
+/* ── feedback ────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; left: 50%; bottom: var(--sp-5); transform: translate(-50%, 12px); z-index: 40;
+  background: var(--accent); color: var(--accent-ink); padding: var(--sp-3) var(--sp-5); border-radius: var(--r);
+  font-family: var(--mono); font-size: 0.875rem; text-transform: uppercase; letter-spacing: .1em;
+  opacity: 0; transition: opacity var(--d-in) var(--ease), transform var(--d-in) var(--ease);
+  max-width: min(420px, calc(100vw - 2 * var(--gutter)));
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.noscript { padding: var(--sp-4) var(--gutter); color: var(--accent-text); font-family: var(--mono); }
+
+/* ── reveal motion ───────────────────────────────────────────────────── */
+/* hidden state is scoped to html.js: no script, or a broken script, and every
+   section is simply there */
+html.js .reveal { opacity: 0; transform: translateY(20px); }
+html.js .reveal.in { opacity: 1; transform: none; transition: opacity var(--d-in) var(--ease), transform var(--d-in) var(--ease); }
+
+/* ── scrollbar, selection and caret, on the same food palette ─────────
+   The bar is chrome, so it gets the same treatment as the chips: dark rail,
+   accent thumb, hairline seam. It follows the sauce picker because --accent
+   changes with it. Chromium and Safari take the pseudo-element rules; Firefox
+   can't see them, so it gets the standard themed properties instead. ─────── */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: var(--ink-2); border-left: 1px solid var(--hairline); }
+::-webkit-scrollbar-thumb {
+  /* the accent-text variant of each sauce, darkened slightly: even ketchup stays above 4:1 on the rail */
+  background: color-mix(in oklab, var(--accent-text) 82%, var(--choco));
+  border: 3px solid var(--ink-2); border-radius: var(--r);
+  min-height: 42px;
+  transition: background var(--d-out) var(--ease), border-color var(--d-out) var(--ease);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); border-color: var(--ink-3); }
+::-webkit-scrollbar-thumb:active { background: var(--accent-hover); }
+::-webkit-scrollbar-corner { background: var(--ink-2); }
+
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--accent-text) 82%, var(--choco)) var(--ink-2); }
+}
+
+::selection { background: var(--accent); color: var(--accent-ink); }
+html { caret-color: var(--accent-text); }
+
+/* ── responsive reflow ───────────────────────────────────────────────── */
+@media (max-width: 1023.98px) {
+  .build-stage { --stack-max: 430px; }
+  .stage { position: static; }
+  .stage-frame { height: clamp(240px, 40svh, 400px); }
+  .line-thumb { display: block; }
+  .line { grid-template-columns: auto auto 1fr auto auto; gap: var(--sp-3); }
+  .cutaway { max-width: none; }
+}
+
+/* 768 and up keeps the tower beside the copy. On one column the copy fills the whole first
+   screen and the burger lands below the fold — measured 0–19% of the tower visible at 768–1023,
+   i.e. tablet users never saw the food. The 1024 block below restates the split for desktop. */
+@media (min-width: 768px) {
+  .hero { grid-template-columns: 1.15fr .85fr; gap: var(--sp-5); }
+}
+
+@media (min-width: 1024px) {
+  .combo-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-5); }
+  .hero { grid-template-columns: 1.04fr .96fr; gap: var(--sp-6); }
+  .hero-copy { padding-bottom: var(--sp-7); }
+  .board-tools { grid-template-columns: minmax(220px, 1fr) auto; }
+  .menu-body { grid-template-columns: minmax(0, 1fr) minmax(340px, 460px); gap: var(--sp-7); }
+  .kraft-inner { grid-template-columns: 1.05fr .95fr; }
+  .spread-body { grid-template-columns: 1fr .8fr 1fr; gap: var(--sp-5); }
+  .spread-b { margin-top: var(--sp-8); }
+  .spread-a { margin-bottom: var(--sp-5); }
+  .build-body { grid-template-columns: .85fr 1.15fr; gap: var(--sp-7); }
+  .build-preview { position: sticky; top: calc(var(--bar-h) + var(--sp-4)); }
+  .house-wall { grid-template-columns: 1.1fr .9fr; }
+  .counter { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.1fr); align-items: start; }
+  .final { grid-template-columns: 1fr 1fr; }
+  .combo-grid { gap: var(--sp-5); }
+  .combo-wide  { grid-column: 1 / 8; grid-row: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .combo-tall  { grid-column: 8 / 13; grid-row: 1 / 3; grid-template-columns: 1fr; }
+  .combo-tall .combo-art img { max-height: 46svh; }
+  .duo { grid-column: 1 / 8; grid-row: 2; grid-template-columns: 1fr 1fr; grid-template-areas: "a b" "c c"; align-items: center; }
+  .duo .combo-art-half:first-of-type { grid-area: a; }
+  .duo .combo-art-half:last-of-type { grid-area: b; }
+  .duo .combo-copy { grid-area: c; }
+  .duo .combo-art img { max-height: 34svh; }
+}
+
+/* wide enough that the ingredient list can sit beside the burger instead of under it */
+@media (min-width: 1280px) {
+  .build-preview { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; }
+  .build-summary, .build-breakdown, #buildPrice { grid-column: 1 / -1; }
+}
+
+/* 768–1023 cannot hold five links in one row without wrapping them into the hero, so tablet
+   gets the same collapsible menu as the phone instead of a squeezed desktop bar */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .bar { grid-template-columns: 1fr auto; }
+  .bar-nav {
+    grid-column: 1 / -1; position: absolute; top: var(--bar-h); left: 0; right: 0;
+    flex-direction: column; gap: 0; padding: var(--sp-2) var(--gutter) var(--sp-4);
+    background: var(--ink-2);
+    border-bottom: 1px solid color-mix(in oklab, var(--bone) 14%, transparent);
+    display: none;
+  }
+  .bar.is-open .bar-nav { display: flex; }
+  .bar-nav a { padding: var(--sp-3) 0; min-height: 44px; }
+  .burger { display: inline-flex; }
+
+  /* tablet headline scale, so "STACKED" fits the narrower copy column beside the tower */
+  .hero { --t-hero: clamp(3.25rem, 7vw, 6rem); }
+  .hero-art { min-height: 0; }
+  .hero-art img { max-height: 52svh; }
+  /* tablet gets its own mount of the same plate: 120px of the plate's own darkness added above it
+     and 760px below, so cover no longer has to zoom into the lamp to fill a tall hero. The shade
+     reads ~350px wide instead of ~550, and the bulb hangs just above the bun instead of stranded
+     at the top of the hero. bottom-anchored: when a short landscape hero does crop the plate, the
+     crop eats the darkness strip on top, never the lamp. 76% keeps the shade on the tower axis. */
+  .hero-bg {
+    background-image: url("assets/hero-bg-tablet.webp");
+    background-position: 76% bottom;
+  }
+  /* the zoomed-out mount lands the plate's lit counter right across the lower copy column — the
+     cut labels measured 0.8:1 with the desktop scrim. Tablet scrim: holds further right and keeps
+     the counter band dark up to 60% of the hero height. */
+  .hero-bg::after {
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--ink) 94%, transparent) 0%,
+        color-mix(in oklab, var(--ink) 88%, transparent) 48%, transparent 80%),
+      linear-gradient(0deg, color-mix(in oklab, var(--ink) 88%, transparent) 0%,
+        color-mix(in oklab, var(--ink) 74%, transparent) 40%, transparent 62%);
+  }
+  /* the copy column is proportionally wider on tablet, so the glow mask has to start later */
+  .hero-glow {
+    -webkit-mask-image: linear-gradient(90deg, transparent 55%, #000 78%);
+    mask-image: linear-gradient(90deg, transparent 55%, #000 78%);
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root { --bar-h: 64px; }
+  .bar { grid-template-columns: 1fr auto; }
+  .bar-nav {
+    grid-column: 1 / -1; position: absolute; top: var(--bar-h); left: 0; right: 0;
+    flex-direction: column; gap: 0; padding: var(--sp-2) var(--gutter) var(--sp-4);
+    background: var(--ink-2);
+    border-bottom: 1px solid color-mix(in oklab, var(--bone) 14%, transparent);
+    display: none;
+  }
+  .bar.is-open .bar-nav { display: flex; }
+  .bar-nav a { padding: var(--sp-3) 0; min-height: 44px; }
+  .burger { display: inline-flex; }
+  .hero { min-height: 0; padding-top: var(--sp-5); }
+  .hero-art { min-height: 40svh; }
+  .hero-art img { max-height: 52svh; }
+  /* the phone gets its own plate: cropped around the lamp, with a band of the plate's own
+     darkness above it so the lamp hangs over the tower the way it does on desktop. One column
+     means the copy sits on the lamp wedge, so the scrim runs top-down instead of side-to-side. */
+  .hero-bg { background-image: url("assets/hero-bg-mobile.webp"); background-position: center center; }
+  .hero-bg::after {
+    background: linear-gradient(0deg,
+      color-mix(in oklab, var(--ink) 52%, transparent) 0%,
+      color-mix(in oklab, var(--ink) 86%, transparent) 46%,
+      color-mix(in oklab, var(--ink) 92%, transparent) 100%);
+  }
+  /* the illustration carries its garnish to the right, so the tower's own axis sits at 45% of
+     the picture; on a centred single column the tower has to slide right to read as centred */
+  .hero-art img { transform: translateX(4.6%); }
+  /* one column puts the copy above the tower, so the glow mask runs top-down here, not sideways */
+  .hero-glow {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 42%, #000 72%);
+    mask-image: linear-gradient(180deg, transparent 0%, transparent 42%, #000 72%);
+  }
+  .hero-cta .btn { flex: 1 1 auto; }
+  .cutaway li { grid-template-columns: minmax(0, 1fr) minmax(10ch, 14ch); }
+  .line { grid-template-columns: auto 1fr auto; row-gap: var(--sp-2); column-gap: var(--sp-3); }
+  .line-num { display: none; }
+  .line-thumb { grid-area: 1 / 1 / 3 / 2; width: 72px; height: 72px; }
+  .line-open  { grid-area: 1 / 2 / 2 / 3; }
+  .line-price { grid-area: 1 / 3 / 2 / 4; justify-self: end; }
+  .line .btn-mini { grid-area: 2 / 2 / 3 / 4; justify-self: stretch; padding: var(--sp-2) var(--sp-3); }
+  .stage { display: none; }
+  .combo { grid-template-columns: 1fr; }
+  .build-preview { position: static; }
+  .gallery-foot { grid-template-columns: 1fr 1fr; }
+  .gallery-caption { grid-column: 1 / -1; order: -1; }
+  .gallery-stage { max-height: 52svh; }
+  .gallery-stage img { max-height: 44svh; }
+  .cart-thumb, .qty-btn, .cart-remove { width: 44px; height: 44px; }
+  .cart-list li { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--sp-2); }
+  .cart-thumb { grid-area: 1 / 1 / 3 / 2; }
+  .cart-name { grid-area: 1 / 2 / 2 / 3; }
+  .qty { grid-area: 2 / 2 / 3 / 3; justify-self: start; }
+  .cart-price { grid-area: 1 / 3 / 2 / 4; justify-self: end; }
+  .cart-remove { grid-area: 2 / 3 / 3 / 4; justify-self: end; }
+}
+
+@media (max-width: 767.98px) {
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { border-width: 2px; min-height: 34px; }
+}
+
+@media (max-width: 374px) {
+  .line-thumb, .line-num { display: none; }
+  .hero h1 { font-size: clamp(2.8rem, 13vw, 4.2rem); }
+  .btn { padding-inline: var(--sp-4); }
+  .cutaway li { grid-template-columns: 1fr; gap: var(--sp-1); }
+  .cut-bar { width: 100%; }
+}
+
+/* narrow panels: the row keeps name, price and the 44px remove target on one line without wrapping */
+@media (max-width: 480px) {
+  .build-layers li { gap: var(--sp-1); }
+  .layer-name { font-size: 0.875rem; }
+  .layer-count { margin-left: var(--sp-1); }
+  .layer-price, .layer-price.is-included { font-size: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  html.js .reveal { opacity: 1; transform: none; }
+  .ticker-track, .hero-specks i { animation: none; }
+  .hero-glow, .hero-glow::before, .hero-glow::after, .hero-wave { animation: none; opacity: 1; transform: none; }
+  html.js .cut-bar, html.js .in .cut-bar { transform: none; transition: none; }
+  .burger-layer, .burger-layer img { transition: none; }
+  .burger-layer.is-new img { animation: none; }
+  .build-layers li { transition: none; }
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .poster-tilt, .poster-b { transform: none; }
+}
