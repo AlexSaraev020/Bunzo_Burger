@@ -20,7 +20,6 @@ gallery:
   - docs/portfolio/bunzo-bucket.jpg
   - docs/portfolio/bunzo-combos.jpg
   - docs/portfolio/bunzo-bag.jpg
-  - docs/portfolio/bunzo-mobile.jpg
 live: https://alexsaraev020.github.io/Bunzo_Burger/
 repo: https://github.com/AlexSaraev020/Bunzo_Burger
 tags:
